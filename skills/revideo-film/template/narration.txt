@@ -1,0 +1,3 @@
+Every film starts with a script, one line for each scene.
+The voice is recorded first, and each scene lasts exactly as long as its line.
+Then the picture is drawn to the words, and the sound is mixed underneath.
