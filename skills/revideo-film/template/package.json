@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "editor": "vite",
-    "check": "tsx src/audio.ts > /dev/null",
-    "picture": "npm run check && DISABLE_TELEMETRY=true node --experimental-strip-types render.ts",
-    "sound": "tsx src/audio.ts > out/audio.json && python3 mix.py",
+    "check": "tsx src/audio.ts",
+    "picture": "npm run check && node --experimental-strip-types render.ts",
+    "sound": "tsx src/audio.ts && node py.mjs mix.py",
     "film": "npm run picture && npm run sound"
   },
   "dependencies": {

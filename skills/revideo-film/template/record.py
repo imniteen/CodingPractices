@@ -1,7 +1,8 @@
 """Record the narration with Kokoro (voice af_heart) and keep word timings.
 
 Run from this folder with the voice environment:
-    ~/video-voice/.venv/bin/python record.py   (voice env from the skill's setup)
+    ~/video-voice/.venv/bin/python record.py              (macOS, Linux)
+    ~/video-voice/.venv/Scripts/python.exe record.py      (Windows)
 
 Reads narration.txt (one scene per line). Writes public/voice/scene-NN.wav and
 src/timings.json: each scene's length and the start and end of every sentence,
@@ -23,7 +24,7 @@ VOICE = "af_heart"
 DISPLAY: list[tuple[str, str]] = []
 
 pipeline = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")
-lines = [l.strip() for l in open("narration.txt").read().splitlines() if l.strip()]
+lines = [l.strip() for l in open("narration.txt", encoding="utf-8").read().splitlines() if l.strip()]
 
 scenes = []
 for n, line in enumerate(lines, 1):
@@ -64,5 +65,5 @@ for n, line in enumerate(lines, 1):
     scenes.append({"scene": n, "duration": round(offset, 3), "sentences": out, "words": plain})
     print(f"scene {n:02d}: {offset:6.2f}s, {len(out)} sentences")
 
-json.dump({"rate": RATE, "voice": VOICE, "scenes": scenes}, open("src/timings.json", "w"), indent=1)
+json.dump({"rate": RATE, "voice": VOICE, "scenes": scenes}, open("src/timings.json", "w", encoding="utf-8"), indent=1)
 print("total", round(sum(s["duration"] for s in scenes), 2), "s")
