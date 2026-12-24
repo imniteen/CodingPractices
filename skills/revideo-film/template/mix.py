@@ -6,7 +6,7 @@ Standard library only; needs ffmpeg on PATH.
 """
 import json, subprocess, sys
 
-plan = json.load(open('out/audio.json'))
+plan = json.load(open('out/audio.json', encoding='utf-8'))
 fps, total = plan['fps'], plan['total']
 dur = total / fps
 

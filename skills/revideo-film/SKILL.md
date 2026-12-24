@@ -17,14 +17,27 @@ The picture follows the voice, never the other way round. Re-record a line and e
 
 ## Before you start
 
-You need: Node.js 20+, ffmpeg/ffprobe, and the Kokoro voice environment at `~/video-voice`. If that environment is missing, set it up as follows. Use Python 3.12, because Kokoro does not install on 3.13 or later:
+You need: Node.js 20+, ffmpeg/ffprobe, espeak-ng, and the Kokoro voice environment at `~/video-voice`. If that environment is missing, set it up as follows. Use Python 3.12, because Kokoro does not install on 3.13 or later.
+
+macOS or Linux:
 
 ```bash
+brew install espeak-ng ffmpeg uv   # or the system's package manager
 mkdir -p ~/video-voice && cd ~/video-voice
 uv venv --python 3.12 --seed
 uv pip install --exclude-newer 2025-06-01 "kokoro>=0.9.4" soundfile
-brew install espeak-ng ffmpeg   # or the system's package manager
 ```
+
+Windows (PowerShell; open a new terminal after winget so PATH picks up the tools):
+
+```powershell
+winget install -e --id Gyan.FFmpeg; winget install -e --id astral-sh.uv; winget install -e --id eSpeak-NG.eSpeak-NG
+mkdir $HOME\video-voice -Force; cd $HOME\video-voice
+uv venv --python 3.12 --seed
+uv pip install --exclude-newer 2025-06-01 "kokoro>=0.9.4" soundfile
+```
+
+The voice's Python is `~/video-voice/.venv/bin/python` on macOS and Linux and `~\video-voice\.venv\Scripts\python.exe` on Windows. Below, `<voice-python>` means that path.
 
 Keep `--exclude-newer`: without it a newer PyTorch breaks Kokoro (`torch.jit` has no attribute `script`). The first recording downloads the model (about 330 MB).
 
@@ -32,8 +45,8 @@ Keep `--exclude-newer`: without it a newer PyTorch breaks Kokoro (`torch.jit` ha
 
 1. **Understand the subject.** Read the product, plan or code the film is about. Pull its design tokens (colours, fonts, radii) into `src/theme.ts`. The film should look like the product.
 2. **Write the script.** About 140 words a minute of calm speech. One scene per line. Show it to the user before recording when they are involved; otherwise go on.
-3. **Make the project:** `~/.claude/skills/revideo-film/scripts/new-film.sh <folder>`, then put the script in `narration.txt`.
-4. **Record:** `~/video-voice/.venv/bin/python record.py`. Spell names the way they should be *said*. Use `DISPLAY` in `record.py` to show the real spelling in captions (for example `("Kwik", "Qwik")`). Write acronyms as one word if the voice pauses between letters ("API", not "A P I").
+3. **Make the project:** `node ~/.claude/skills/revideo-film/scripts/new-film.mjs <folder>` (any system; `new-film.sh` does the same), then put the script in `narration.txt`.
+4. **Record:** `<voice-python> record.py`. Spell names the way they should be *said*. Use `DISPLAY` in `record.py` to show the real spelling in captions (for example `("Kwik", "Qwik")`). Write acronyms as one word if the voice pauses between letters ("API", not "A P I").
 5. **Pin beats** in `src/beats.ts` with `w(shot, 'word')`. `w` throws if the word is not spoken, so a script change can't silently break the timing. Tune pacing in `PACE` (`src/lib/timeline.ts`). Give a longer `tailAt` to a shot that ends on something to read.
 6. **Design, then draw** (see "Design first" below). Sketch the whole film as one picture before writing scene code, then build it in `src/scenes/` from the parts in `src/lib/kit.tsx` and `src/lib/frame.tsx`. Replace the sample film, keeping its pattern.
 7. **Render the picture:** `npm run picture` (it first runs `npm run check`, which fails at once if a pinned word is not spoken). It takes about a minute for two minutes of film.
@@ -73,6 +86,7 @@ Parts (`src/lib/kit.tsx`, `src/lib/frame.tsx`):
 - **CSS has no equivalent here.** For gradients, dot grids and icons, use SVG images: `svgImg(...)` and `icon(paths, color, size)`.
 - **Fonts are local.** Install them with `@fontsource/*`, import them in `project.tsx`, and list them in `FONTS_TO_LOAD` so rendering waits for them. Revideo cannot uppercase text with CSS: write labels in capitals.
 - **Telemetry is off.** `render.ts` sets `DISABLE_TELEMETRY=true` (Revideo otherwise posts to PostHog). Keep it.
+- **Windows.** The npm scripts use no shell syntax, so they run under cmd, PowerShell and bash alike; `py.mjs` finds Python 3 (`python3`, `python` or `py -3`). `render.ts` drops Revideo's `--single-process` Chrome flag on Windows, where it crashes the page ("Navigating frame was detached"). Keep both.
 - `renderVideo` renders the whole project. To check one moment, extract a frame from the render rather than trying a range.
 
 ## Craft
@@ -90,6 +104,7 @@ template/
   record.py            Kokoro → public/voice/*.wav + src/timings.json
   render.ts            Revideo → out/picture.mp4
   mix.py               voice + sfx + music → out/<name>.mp4, −16 LUFS
+  py.mjs               runs mix.py with this system's Python 3
   src/project.tsx      size, fps, fonts
   src/theme.ts         the film's tokens (replace with the product's)
   src/beats.ts         moments pinned to spoken words
@@ -101,5 +116,5 @@ template/
     kit                       Panel, Cell, Bar, Chip, Icon, text styles
     frame                     Ground, Chrome, Camera, Closing
     captions                  word-by-word captions from the voice
-scripts/new-film.sh    copy the template and install packages
+scripts/new-film.mjs   copy the template and install packages (new-film.sh wraps it)
 ```
